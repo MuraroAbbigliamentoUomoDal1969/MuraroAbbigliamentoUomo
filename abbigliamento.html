@@ -7,7 +7,8 @@
   <meta name="theme-color" content="#faf7ef">
   <title>Abbigliamento | Stefano Muraro Camicie</title>
           
-  <link rel="icon" type="image/png" href="img/logo.png">
+  <link rel="icon" type="image/png" href="img/favicon.png">
+  <link rel="apple-touch-icon" href="img/favicon.png">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -48,12 +49,11 @@
 
     /* ==================== HEADER & NAV ==================== */
     .site-header { position: sticky; z-index: 20; top: 0; border-bottom: 1px solid var(--line); background: rgb(250 247 239 / 94%); backdrop-filter: saturate(1.4) blur(10px); }
-    .header-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; width: min(100% - 32px, 1160px); min-height: 68px; margin-inline: auto; padding-block: 8px; }
-    .brand { display: flex; align-items: center; gap: 12px; min-width: 0; color: var(--ink); text-decoration: none; }
-    .brand-logo { width: 52px; height: 52px; flex: none; border-radius: 50%; object-fit: cover; background: var(--paper); }
-    .brand-text { display: flex; flex-direction: column; min-width: 0; }
-    .brand-name { font: 700 1.32rem/1.05 var(--serif); }
-    .brand-sub { margin-top: 3px; color: var(--ink-soft); font-size: .7rem; font-weight: 600; letter-spacing: .22em; text-transform: uppercase; }
+    .header-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; width: min(100% - 32px, 1160px); min-height: 72px; margin-inline: auto; padding-block: 6px; }
+    .brand { display: inline-flex; align-items: center; text-decoration: none; padding-block: 2px; }
+    .brand-logo { width: auto; height: clamp(52px, 6vw, 64px); max-height: 64px; object-fit: contain; background: transparent; transition: transform .2s ease; }
+    .brand:hover .brand-logo { transform: scale(1.02); }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border-width: 0; }
     
     .nav-toggle { display: none; width: 46px; height: 46px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); color: var(--ink); cursor: pointer; }
     .bars, .bars::before, .bars::after { display: block; width: 20px; height: 2px; margin-inline: auto; border-radius: 2px; background: currentColor; content: ""; transition: transform .2s ease; }
@@ -215,8 +215,8 @@
 
     /* ==================== FOOTER E CONTATTI ==================== */
     .site-footer { padding: 46px 0 calc(28px + env(safe-area-inset-bottom)); background: var(--ink); color: #f2efe6; }
-    .footer-brand { display: flex; align-items: center; gap: 14px; margin-bottom: 20px; }
-    .footer-brand img { width: 64px; height: 64px; border-radius: 50%; background: var(--paper); object-fit: cover; }
+    .footer-brand { display: flex; align-items: center; gap: 18px; margin-bottom: 22px; flex-wrap: wrap; }
+    .footer-brand img { width: auto; height: 68px; object-fit: contain; background: transparent; }
     .contacts { display: grid; grid-template-columns: 1fr; gap: 12px; margin: 26px 0 0; padding: 0; list-style: none; }
     .contact { display: flex; align-items: flex-start; gap: 14px; padding: 14px 16px; border: 1px solid rgb(255 255 255 / 14%); border-radius: 16px; background: rgb(255 255 255 / 6%); }
     .contact-ico { font-size: 1.6rem; line-height: 1.2; }
@@ -270,22 +270,19 @@
        ========================================== -->
   <header class="site-header">
     <div class="header-bar">
-      <a class="brand" href="index.html" aria-label="Stefano Muraro Camicie, torna all'inizio">
-        <img class="brand-logo" src="img/logo.png" alt="Logo Stefano Muraro Camicie" width="52" height="52">
-        <span class="brand-text">
-          <span class="brand-name">Stefano Muraro Camicie</span>
-          <span class="brand-sub">Dal 1969</span>
-        </span>
+      <a class="brand" href="index.html" aria-label="Muraro Abbigliamento Uomo, torna all'inizio">
+        <img class="brand-logo" src="img/logo.png" alt="Muraro - Abbigliamento Uomo - Dal 1969" width="101" height="64">
+        <span class="sr-only">Stefano Muraro Camicie - Abbigliamento Uomo dal 1969</span>
       </a>
       <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="menu" aria-label="Apri il menu">
         <span class="bars" aria-hidden="true"></span>
       </button>
       <nav class="nav" id="menu" aria-label="Navigazione principale">
         <ul>
-          <li><a href="index.html#dove-siamo-oggi">Dove siamo oggi</a></li>
-          <li><a href="index.html#mercati-settimanali">Mercati settimanali</a></li>
+          <li><a href="index.html#dove-siamo-oggi">Home</a></li>
+          <li><a href="index.html#mercati-settimanali">Mercati</a></li>
           <li><a href="abbigliamento.html" class="active" aria-current="page">Abbigliamento</a></li>
-          <li><a href="index.html#prossime-fiere">Prossime fiere</a></li>
+          <li><a href="index.html#prossime-fiere">Fiere</a></li>
           <li><a href="#contatti">Contatti</a></li>
         </ul>
       </nav>
@@ -338,7 +335,7 @@
             <!-- PRODOTTO 1: CAMICIA FOLLIE OUTDOOR -->
             <li class="product-card">
               <div class="product-media">
-                <span class="product-badge">Warm Cotton</span>
+                <span class="product-badge">Outdoor</span>
                 <button type="button" class="poster" data-zoom aria-label="Ingrandisci immagine Camicia a Quadri Follie Outdoor">
                   <img src="img/camicia_follie.jpg" alt="Camicia a Quadri Follie Outdoor 100% Cotone Felpato" loading="lazy">
                 </button>
@@ -395,7 +392,7 @@
             <!-- PRODOTTO 3 -->
             <li class="product-card">
               <div class="product-media">
-                <span class="product-badge">Trend Inverno</span>
+                <span class="product-badge">Novità</span>
                 <button type="button" class="poster" data-zoom aria-label="Ingrandisci immagine Giacca in Maglia a Costa Inglese">
                   <img src="img/giacca.jpg" alt="Giacca in Maglia a Costa Inglese" loading="lazy">
                 </button>
@@ -417,7 +414,7 @@
             <!-- PRODOTTO 4 -->
             <li class="product-card">
               <div class="product-media">
-                <span class="product-badge">Prezzo Speciale</span>
+                <span class="product-badge">Novità</span>
                 <button type="button" class="poster" data-zoom aria-label="Ingrandisci immagine Giubbotto Piumino Avirex">
                   <img src="img/giubotto.jpg" alt="Giubbotto Piumino Avirex" loading="lazy">
                 </button>
@@ -439,7 +436,7 @@
             <!-- PRODOTTO 5 -->
             <li class="product-card">
               <div class="product-media">
-                <span class="product-badge">Nuovi Arrivi</span>
+                <span class="product-badge">Novità</span>
                 <button type="button" class="poster" data-zoom aria-label="Ingrandisci immagine Maglia Lupetto Uomo">
                   <img src="img/lupetti.jpg" alt="Maglia Lupetto Uomo" loading="lazy">
                 </button>
@@ -471,7 +468,7 @@
   <footer class="site-footer" id="contatti">
     <div class="wrap">
       <div class="footer-brand">
-        <img src="img/logo.png" alt="" width="64" height="64">
+        <img src="img/logo-light.png" alt="Muraro - Abbigliamento Uomo" width="107" height="68">
         <h2 style="color:#fff;margin:0">Contatti</h2>
       </div>
       <p class="lead" style="color:#cfcabb">Chiamaci, scrivici o vieni a trovarci al banco: saremo felici di consigliarti.</p>
