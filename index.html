@@ -13,6 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&amp;family=Jost:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
   <style>
     :root {
       --ink: #16161a;
@@ -111,6 +112,59 @@
     .alert--now { border-color: var(--red); background: #fdecec; color: #7a0d11; }
     .alert a { font-weight: 600; }
     .markets-note { margin-top: 18px; font-size: .95rem; }
+
+    /* ==================== MAPPA MERCATI ==================== */
+    .section--map { padding: 36px 0 42px; background: radial-gradient(95% 55% at 50% 0%, rgb(253 213 75 / 18%) 0%, transparent 72%), var(--cream); }
+    .map-heading { margin: 0 0 18px; font: 700 clamp(1.75rem, 5.2vw, 2.35rem)/1.12 var(--serif); color: var(--ink); }
+    .map-heading::after { display: block; width: 56px; height: 4px; margin-top: 10px; border-radius: 4px; background: var(--gold); content: ""; }
+    .map-shell { position: relative; border: 1px solid var(--line); border-radius: 22px; background: var(--paper); box-shadow: var(--shadow); overflow: hidden; }
+    .map-canvas { position: relative; z-index: 1; width: 100%; height: clamp(360px, 56vh, 520px); background: #ede8da; }
+    .map-canvas .leaflet-tile-pane { filter: saturate(.88) contrast(1.03); }
+    .map-canvas .leaflet-control-zoom { margin: 14px; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 6px 18px rgb(22 22 26 / 14%); overflow: hidden; }
+    .map-canvas .leaflet-control-zoom a { width: 38px; height: 38px; line-height: 36px; border-bottom-color: var(--line); background: var(--paper); color: var(--ink); font-weight: 600; transition: background .15s ease, color .15s ease; }
+    .map-canvas .leaflet-control-zoom a:hover { background: var(--ink); color: var(--gold); }
+    .map-canvas .leaflet-control-attribution { border-top-left-radius: 10px; background: rgb(255 255 255 / 88%); font-size: .7rem; color: var(--ink-soft); backdrop-filter: blur(4px); }
+    .map-canvas .leaflet-control-attribution a { color: var(--ink); }
+    .map-fallback { display: grid; place-items: center; height: 100%; padding: 28px; text-align: center; color: var(--ink-soft); }
+    .map-fallback strong { display: block; margin-bottom: 6px; color: var(--ink); font: 700 1.4rem/1.15 var(--serif); }
+
+    /* Segnaposto personalizzati Muraro */
+    .muraro-pin-icon { background: transparent; border: 0; }
+    .muraro-pin { position: relative; width: 40px; height: 48px; transform-origin: 50% 94%; transition: transform .2s cubic-bezier(.22, 1, .36, 1), filter .2s ease; filter: drop-shadow(0 5px 8px rgb(22 22 26 / 28%)); }
+    .muraro-pin svg { position: relative; z-index: 1; display: block; width: 40px; height: 48px; overflow: visible; }
+    .muraro-pin__ring { position: absolute; z-index: 0; top: 2px; left: 50%; width: 34px; height: 34px; border: 2px solid var(--gold); border-radius: 50%; opacity: 0; pointer-events: none; transform: translateX(-50%) scale(.9); }
+    .muraro-pin:hover { transform: scale(1.1); }
+    .muraro-pin.is-selected { transform: scale(1.22); filter: drop-shadow(0 8px 16px rgb(22 22 26 / 38%)); }
+    .muraro-pin.is-selected .muraro-pin__ring { animation: muraro-pulse 1.8s ease-out infinite; }
+    @keyframes muraro-pulse {
+      0% { opacity: .9; transform: translateX(-50%) scale(.92); }
+      75%, 100% { opacity: 0; transform: translateX(-50%) scale(1.75); }
+    }
+
+    /* Scheda popup Leaflet */
+    .muraro-leaflet-popup .leaflet-popup-content-wrapper { padding: 0; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); color: var(--ink); box-shadow: 0 14px 36px rgb(22 22 26 / 20%); overflow: hidden; }
+    .muraro-leaflet-popup .leaflet-popup-content { margin: 0; width: 268px !important; max-width: calc(100vw - 68px); font: 400 .94rem/1.45 var(--sans); }
+    .muraro-leaflet-popup .leaflet-popup-tip { background: var(--paper); border: 1px solid var(--line); }
+    .muraro-leaflet-popup a.leaflet-popup-close-button { top: 8px; right: 8px; width: 30px; height: 30px; display: grid; place-items: center; padding: 0; border-radius: 50%; background: rgb(255 255 255 / 92%); color: var(--ink); font-size: 1.25rem; line-height: 1; transition: background .15s ease; }
+    .muraro-leaflet-popup a.leaflet-popup-close-button:hover { background: var(--gold); color: var(--ink); }
+    .muraro-popup { padding: 14px 16px 15px; }
+    .muraro-popup__head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-right: 26px; margin-bottom: 6px; }
+    .muraro-popup__tag { display: inline-block; padding: 3px 9px; border-radius: 999px; background: var(--ink); color: var(--gold); font-size: .68rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
+    .muraro-popup__tag--fiera { background: var(--gold); color: var(--ink); }
+    .muraro-popup__tag--oggi { background: var(--green); color: #fff; }
+    .muraro-popup__title { margin: 0; font: 700 1.48rem/1.08 var(--serif); color: var(--ink); }
+    .muraro-popup__event { margin: 3px 0 0; color: var(--ink-soft); font-size: .88rem; font-weight: 600; }
+    .muraro-popup__details { display: grid; gap: 6px; margin: 11px 0 13px; padding: 10px 0 0; border-top: 1px solid var(--line); }
+    .muraro-popup__row { display: grid; grid-template-columns: 20px 1fr; align-items: start; gap: 6px; margin: 0; font-size: .9rem; color: var(--ink); text-align: left; }
+    .muraro-popup__row > span:first-child { text-align: center; line-height: 1.35; }
+    .muraro-popup__label { display: block; color: var(--ink-soft); font-size: .72rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; text-align: left; }
+    .muraro-popup__actions { display: grid; gap: 8px; }
+    .muraro-popup__cta { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 0 14px; border: 2px solid var(--ink); border-radius: 999px; background: var(--ink); color: #fff !important; font: 600 .9rem/1 var(--sans); text-decoration: none; transition: background .15s ease, border-color .15s ease, color .15s ease, transform .15s ease; }
+    .muraro-popup__cta:hover { border-color: var(--gold-deep); background: var(--gold); color: var(--ink) !important; transform: translateY(-1px); }
+
+    /* Pulsante "SCOPRI DOV'È" nelle schede delle fiere future o in corso */
+    .fair-map-btn { display: inline-flex; align-items: center; justify-content: center; align-self: flex-start; gap: 6px; min-height: 42px; margin-top: 6px; padding: 0 18px; border: 2px solid var(--ink); border-radius: 999px; background: var(--ink); color: #fff; font: 700 .82rem/1 var(--sans); letter-spacing: .06em; text-transform: uppercase; cursor: pointer; transition: background .15s ease, border-color .15s ease, color .15s ease, transform .15s ease, box-shadow .15s ease; }
+    .fair-map-btn:hover { border-color: var(--gold-deep); background: var(--gold); color: var(--ink); transform: translateY(-1px); box-shadow: 0 6px 14px rgb(22 22 26 / 16%); }
 
     /* ==================== BANNER ABBIGLIAMENTO ==================== */
     .clothing-box{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:20px;padding:32px 28px;border:1px solid var(--line);border-radius:24px;background:linear-gradient(135deg, #16161a 0%, #2a2a32 100%);color:#ffffff;box-shadow:var(--shadow);}
@@ -243,19 +297,13 @@
     </section>
     
     <!-- ==========================================
-     BANNER ABBIGLIAMENTO
-     ========================================== -->
-    <section class="section section--clothing-banner">
+         MAPPA DEI MERCATI
+         ========================================== -->
+    <section class="section section--map" id="mappa-mercati-sezione" aria-labelledby="titolo-mappa">
       <div class="wrap">
-        <div class="clothing-box">
-          <div class="clothing-content">
-            <p class="eyebrow">Collezione completa</p>
-            <h2>Scopri tutto l'Abbigliamento</h2>
-            <p class="lead">Dai modelli classici al casual raffinato: dai un'occhiata ai nostri capi disponibili al banco nei mercati e alle fiere.</p>
-          </div>
-          <div class="clothing-action">
-            <a class="btn btn--gold" href="abbigliamento.html">Vai all'Abbigliamento →</a>
-          </div>
+        <h2 class="map-heading" id="titolo-mappa">📍 Guarda la mappa per vedere dove siamo</h2>
+        <div class="map-shell" id="mappa-mercati-wrap">
+          <div class="map-canvas" id="mappa-mercati" role="region" aria-label="Mappa interattiva dei mercati e delle fiere Muraro in Veneto"></div>
         </div>
       </div>
     </section>
@@ -263,7 +311,7 @@
     <!-- ==========================================
          PROSSIME FIERE
          ========================================== -->
-    <section class="section" id="prossime-fiere" aria-labelledby="titolo-fiere">
+    <section class="section section--alt" id="prossime-fiere" aria-labelledby="titolo-fiere">
       <div class="wrap">
         <div class="section-head"><p class="eyebrow">Fiere ed eventi speciali</p><h2 id="titolo-fiere">Prossime fiere</h2><p class="lead">Saremo presenti con il nostro banco anche in queste fiere. Tocca una locandina per ingrandirla.</p></div>
         <div class="fairs">
@@ -299,6 +347,24 @@
         <p class="fair-empty" id="nessuna-fiera" hidden>Al momento non ci sono fiere in programma. Torna presto a trovarci: gli aggiornamenti arrivano anche su Facebook e Instagram.</p>
       </div>
     </section>
+
+    <!-- ==========================================
+     BANNER ABBIGLIAMENTO
+     ========================================== -->
+    <section class="section section--clothing-banner">
+      <div class="wrap">
+        <div class="clothing-box">
+          <div class="clothing-content">
+            <p class="eyebrow">Collezione completa</p>
+            <h2>Scopri tutto l'Abbigliamento</h2>
+            <p class="lead">Dai modelli classici al casual raffinato: dai un'occhiata ai nostri capi disponibili al banco nei mercati e alle fiere.</p>
+          </div>
+          <div class="clothing-action">
+            <a class="btn btn--gold" href="abbigliamento.html">Vai all'Abbigliamento →</a>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
 
 
@@ -324,6 +390,190 @@
     <img alt="">
   </dialog>
 
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script>
+    /* =====================================================================
+       ARCHIVIO MERCATI E FIERE — UNICO PUNTO DA MODIFICARE
+       ---------------------------------------------------------------------
+       Per aggiornare la mappa e l'elenco modifica solo questo elenco:
+       - Aggiungere un mercato o una fiera: copia uno dei blocchi qui sotto.
+       - Modificare giorni, indirizzi o orari: cambia il testo corrispondente.
+       - Disattivare temporaneamente una località: imposta  attivo: false
+       - Se non conosci ancora la posizione precisa del banco o le note,
+         lascia "" (verrà mostrato solo quando lo compilerai).
+       - Se non hai ancora le coordinate GPS verificate, lascia lat/lng a null:
+         la voce apparirà comunque nell'elenco senza segnaposto sulla mappa.
+       ===================================================================== */
+    const ARCHIVIO_MERCATI = [
+      // -------- MERCATI SETTIMANALI (giorno: 0=Dom, 1=Lun, 2=Mar, 3=Mer, 4=Gio, 5=Ven, 6=Sab) --------
+      {
+        id: "mercato-arzignano",
+        tipo: "mercato",
+        attivo: true,
+        nome: "Arzignano (VI)",
+        giorno: 2,
+        giornoTesto: "Martedì",
+        indirizzo: "Piazza Libertà (centro storico)",
+        posizioneBanco: "", // Es. "Davanti al Municipio, lato corso..."
+        orario: "08:00 – 13:00",
+        info: "",
+        lat: 45.519582,
+        lng: 11.341721
+      },
+      {
+        id: "mercato-cologna-veneta",
+        tipo: "mercato",
+        attivo: true,
+        nome: "Cologna Veneta (VR)",
+        giorno: 3,
+        giornoTesto: "Mercoledì",
+        indirizzo: "Piazza del Mandamento / Via XX Marzo",
+        posizioneBanco: "",
+        orario: "08:00 – 13:00",
+        info: "",
+        lat: 45.30913,
+        lng: 11.38552
+      },
+      {
+        id: "mercato-montagnana",
+        tipo: "mercato",
+        attivo: true,
+        nome: "Montagnana (PD)",
+        giorno: 4,
+        giornoTesto: "Giovedì",
+        indirizzo: "Piazza Vittorio Emanuele II (centro storico)",
+        posizioneBanco: "",
+        orario: "08:00 – 13:00",
+        info: "",
+        lat: 45.23259,
+        lng: 11.46680
+      },
+      {
+        id: "mercato-montecchio-maggiore",
+        tipo: "mercato",
+        attivo: true,
+        nome: "Montecchio Maggiore (VI)",
+        giorno: 5,
+        giornoTesto: "Venerdì",
+        indirizzo: "Piazza Guglielmo Marconi / Via Roma",
+        posizioneBanco: "",
+        orario: "08:00 – 13:00",
+        info: "",
+        lat: 45.5050,
+        lng: 11.4100
+      },
+      {
+        id: "mercato-schio",
+        tipo: "mercato",
+        attivo: true,
+        nome: "Schio (VI)",
+        giorno: 6,
+        giornoTesto: "Sabato",
+        indirizzo: "Piazza Statuto (centro storico)",
+        posizioneBanco: "",
+        orario: "08:00 – 13:00",
+        info: "",
+        lat: 45.7129,
+        lng: 11.3572
+      },
+
+      // -------- FIERE ED EVENTI (collegate tramite fieraId alle schede in #prossime-fiere) --------
+      // Le date vengono lette automaticamente dalle schede <article id="..."> in #prossime-fiere:
+      // quando una fiera è conclusa spariscono automaticamente scheda, pulsante "SCOPRI DOV'È",
+      // avvisi nei mercati e segnaposto sulla mappa.
+      {
+        id: "mappa-fiera-noventa-vicentina",
+        fieraId: "fiera-noventa-vicentina",
+        tipo: "fiera",
+        attivo: true,
+        nome: "Noventa Vicentina (VI)",
+        evento: "39ª Fiera Autunnale dell'Area Berica",
+        giornoTesto: "Domenica 11 ottobre 2026",
+        indirizzo: "Piazza IV Novembre (centro storico)",
+        posizioneBanco: "",
+        orario: "",
+        info: "",
+        lat: 45.291226,
+        lng: 11.539571
+      },
+      {
+        id: "mappa-fiera-arsego",
+        fieraId: "fiera-arsego",
+        tipo: "fiera",
+        attivo: true,
+        nome: "Arsego (PD)",
+        evento: "Antica Fiera di Arsego",
+        giornoTesto: "Domenica 18 e lunedì 19 ottobre 2026",
+        indirizzo: "Via Roma / Prà della Fiera (San Giorgio delle Pertiche)",
+        posizioneBanco: "",
+        orario: "",
+        info: "",
+        lat: 45.5359,
+        lng: 11.8662
+      },
+      {
+        id: "mappa-fiera-arzignano",
+        fieraId: "fiera-arzignano",
+        tipo: "fiera",
+        attivo: true,
+        nome: "Arzignano (VI)",
+        evento: "Fiera dei Santi",
+        giornoTesto: "Sabato 31 ottobre e domenica 1 novembre 2026",
+        indirizzo: "Centro storico (Piazza Libertà / Piazza Campo Marzio)",
+        posizioneBanco: "",
+        orario: "",
+        info: "",
+        lat: 45.519582,
+        lng: 11.341721
+      },
+      {
+        id: "mappa-fiera-piazzola-sul-brenta",
+        fieraId: "fiera-piazzola-sul-brenta",
+        tipo: "fiera",
+        attivo: true,
+        nome: "Piazzola sul Brenta (PD)",
+        evento: "Antica Fiera di San Martino",
+        giornoTesto: "Domenica 8, mercoledì 11 e domenica 15 novembre 2026",
+        indirizzo: "Piazza Paolo Camerini (centro storico)",
+        posizioneBanco: "",
+        orario: "",
+        info: "",
+        lat: 45.5427,
+        lng: 11.7859
+      },
+      {
+        id: "mappa-fiera-barbarano-mossano",
+        fieraId: "fiera-barbarano-mossano",
+        tipo: "fiera",
+        attivo: true,
+        nome: "Barbarano Mossano (VI)",
+        evento: "702ª Fiera di Santa Caterina",
+        giornoTesto: "Domenica 22 e mercoledì 25 novembre 2026",
+        indirizzo: "Piazza Roma (Barbarano Vicentino)",
+        posizioneBanco: "",
+        orario: "",
+        info: "",
+        lat: 45.4104,
+        lng: 11.5397
+      },
+      {
+        id: "mappa-fiera-cologna-veneta",
+        fieraId: "fiera-cologna-veneta",
+        tipo: "fiera",
+        attivo: true,
+        nome: "Cologna Veneta (VR)",
+        evento: "42ª Festa del Mandorlato",
+        giornoTesto: "Domenica 29 novembre, domenica 6 e martedì 8 dicembre 2026",
+        indirizzo: "Piazza del Mandamento / Centro storico",
+        posizioneBanco: "",
+        orario: "",
+        info: "",
+        lat: 45.30913,
+        lng: 11.38552
+      }
+  
+    ];
+  </script>
   <script>
     (() => {
       "use strict";
@@ -479,7 +729,344 @@
       });
       dialogo.addEventListener('click', event => { if (event.target === dialogo || event.target.closest('.lightbox-close')) dialogo.close(); });
 
-      const aggiorna = () => { const oggi = oggiISO(); aggiornaFiere(oggi); aggiornaMercati(oggi); disegnaBanner(oggi); };
+      const aggiorna = () => { const oggi = oggiISO(); aggiornaFiere(oggi); aggiornaMercati(oggi); disegnaBanner(oggi); inizializzaMappaMercati(oggi); aggiornaPulsantiFiere(oggi); };
+
+      /* ==================== MAPPA INTERATTIVA MERCATI E FIERE (LEAFLET + OSM) ==================== */
+      let mappaInizializzata = false;
+      let selezionaFieraSuMappa = null;
+
+      function trovaVoceFiera(fiera) {
+        return (Array.isArray(ARCHIVIO_MERCATI) ? ARCHIVIO_MERCATI : []).find(
+          item => item && item.attivo !== false && item.tipo === 'fiera' && item.fieraId === fiera.id
+        );
+      }
+
+      function aggiornaPulsantiFiere(oggi) {
+        fiere.forEach(fiera => {
+          const body = $('.fair-body', fiera.el);
+          if (!body) return;
+          const vecchioBtn = $('.fair-map-btn', body);
+          if (vecchioBtn) vecchioBtn.remove();
+
+          const conclusa = oggi > fiera.ultima;
+          if (conclusa) return;
+
+          const voceMappa = trovaVoceFiera(fiera);
+          if (!voceMappa || typeof voceMappa.lat !== 'number' || typeof voceMappa.lng !== 'number') return;
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'fair-map-btn';
+          btn.dataset.scopriFiera = fiera.id;
+          btn.textContent = "📍 Scopri dov'è";
+          btn.addEventListener('click', () => {
+            if (typeof selezionaFieraSuMappa === 'function') {
+              selezionaFieraSuMappa(voceMappa.id);
+            }
+          });
+          body.append(btn);
+        });
+      }
+
+      function inizializzaMappaMercati(oggi) {
+        if (mappaInizializzata) return;
+        const mapEl = $('#mappa-mercati');
+        if (!mapEl) return;
+        mappaInizializzata = true;
+
+        const CENTRO_VENETO = [45.46, 11.52];
+        const ZOOM_INIZIALE = 9;
+        const motionRidotto = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const haCoordinate = item => typeof item.lat === 'number' && Number.isFinite(item.lat) && typeof item.lng === 'number' && Number.isFinite(item.lng);
+        const urlIndicazioni = item => `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${item.lat},${item.lng}`)}`;
+        const fieraCollegata = item => (item.fieraId ? fiere.find(f => f.id === item.fieraId) : null);
+
+        const voceVisibileSuMappa = item => {
+          if (!item || item.attivo === false || !haCoordinate(item)) return false;
+          if (item.tipo === 'fiera') {
+            const scheda = fieraCollegata(item);
+            if (scheda) return oggi <= scheda.ultima;
+            const date = Array.isArray(item.date) ? [...item.date].sort() : [];
+            return date.length > 0 && oggi <= date.at(-1);
+          }
+          return true;
+        };
+
+        const statoVoce = item => {
+          if (item.tipo === 'fiera') {
+            const scheda = fieraCollegata(item);
+            if (scheda) return scheda.date.includes(oggi) ? 'oggi' : 'in-arrivo';
+            const date = Array.isArray(item.date) ? item.date : [];
+            return date.includes(oggi) ? 'oggi' : 'in-arrivo';
+          }
+          const inFieraOggi = fiere.some(fiera => fiera.date.includes(oggi));
+          if (item.tipo === 'mercato' && !inFieraOggi && item.giorno === giornoSettimana(oggi)) return 'oggi';
+          return 'regolare';
+        };
+
+        const vociVisibili = (Array.isArray(ARCHIVIO_MERCATI) ? ARCHIVIO_MERCATI : []).filter(voceVisibileSuMappa);
+
+        // Piccoli scostamenti SOLO visivi se un mercato e una fiera attiva condividono le stesse coordinate
+        // (le coordinate passate a Google Maps restano sempre quelle originali verificate)
+        const gruppiCoord = new Map();
+        vociVisibili.forEach(item => {
+          const chiave = `${item.lat.toFixed(4)}_${item.lng.toFixed(4)}`;
+          if (!gruppiCoord.has(chiave)) gruppiCoord.set(chiave, []);
+          gruppiCoord.get(chiave).push(item);
+        });
+        const coordsMappa = new Map();
+        gruppiCoord.forEach(gruppo => {
+          if (gruppo.length === 1) {
+            coordsMappa.set(gruppo[0].id, [gruppo[0].lat, gruppo[0].lng]);
+            return;
+          }
+          const passo = 0.0022;
+          gruppo.forEach((item, idx) => {
+            const angolo = (idx / gruppo.length) * Math.PI * 2 + Math.PI / 4;
+            coordsMappa.set(item.id, [item.lat + Math.sin(angolo) * passo * 0.65, item.lng + Math.cos(angolo) * passo]);
+          });
+        });
+
+        let idSelezionato = null;
+        let map = null;
+        let markerLayer = null;
+        const markerPerId = new Map();
+
+        const creaPinIcon = (item, stato, selezionato) => {
+          const isFiera = item.tipo === 'fiera';
+          const fill = isFiera ? '#fdd54b' : '#16161a';
+          const stroke = isFiera ? '#16161a' : '#fdd54b';
+          const badgeBg = isFiera ? '#16161a' : '#ffffff';
+          const badgeInk = isFiera ? '#fdd54b' : '#16161a';
+          const classi = ['muraro-pin', isFiera ? 'muraro-pin--fiera' : 'muraro-pin--mercato'];
+          if (selezionato) classi.push('is-selected');
+          const todayDot = stato === 'oggi'
+            ? '<circle cx="33" cy="7" r="6" fill="#18794e" stroke="#ffffff" stroke-width="2"><title>Oggi ci siamo</title></circle>'
+            : '';
+          return L.divIcon({
+            className: 'muraro-pin-icon',
+            html: `<div class="${classi.join(' ')}">
+              <span class="muraro-pin__ring" aria-hidden="true"></span>
+              <svg width="40" height="48" viewBox="0 0 40 48" aria-hidden="true">
+                <path d="M20 2C10.1 2 2 10 2 19.9 2 32.1 17.7 44.5 19.2 45.7a1.3 1.3 0 0 0 1.6 0C22.3 44.5 38 32.1 38 19.9 38 10 29.9 2 20 2Z" fill="${fill}" stroke="${stroke}" stroke-width="2.4"/>
+                <circle cx="20" cy="19.5" r="10.5" fill="${badgeBg}"/>
+                <text x="20" y="24.2" text-anchor="middle" font-family="Cormorant Garamond, Georgia, Times New Roman, serif" font-size="14.5" font-weight="700" fill="${badgeInk}">M</text>
+                ${todayDot}
+              </svg>
+            </div>`,
+            iconSize: [40, 48],
+            iconAnchor: [20, 46],
+            popupAnchor: [0, -40]
+          });
+        };
+
+        const creaPopupElemento = item => {
+          const stato = statoVoce(item);
+          const wrap = document.createElement('div');
+          wrap.className = 'muraro-popup';
+
+          const head = document.createElement('div');
+          head.className = 'muraro-popup__head';
+          const tag = document.createElement('span');
+          tag.className = `muraro-popup__tag${item.tipo === 'fiera' ? ' muraro-popup__tag--fiera' : ''}`;
+          tag.textContent = item.tipo === 'fiera' ? 'Fiera / Evento' : 'Mercato settimanale';
+          head.append(tag);
+          if (stato === 'oggi') {
+            const live = document.createElement('span');
+            live.className = 'muraro-popup__tag muraro-popup__tag--oggi';
+            live.textContent = 'Oggi ci siamo';
+            head.append(live);
+          }
+
+          const title = document.createElement('h4');
+          title.className = 'muraro-popup__title';
+          title.textContent = item.nome;
+          wrap.append(head, title);
+
+          if (item.evento) {
+            const ev = document.createElement('p');
+            ev.className = 'muraro-popup__event';
+            ev.textContent = item.evento;
+            wrap.append(ev);
+          }
+
+          const details = document.createElement('div');
+          details.className = 'muraro-popup__details';
+          const addRow = (icona, etichettaRiga, valore) => {
+            if (!valore) return;
+            const row = document.createElement('p');
+            row.className = 'muraro-popup__row';
+            const ico = document.createElement('span');
+            ico.setAttribute('aria-hidden', 'true');
+            ico.textContent = icona;
+            const body = document.createElement('span');
+            const lbl = document.createElement('span');
+            lbl.className = 'muraro-popup__label';
+            lbl.textContent = etichettaRiga;
+            body.append(lbl, document.createTextNode(valore));
+            row.append(ico, body);
+            details.append(row);
+          };
+
+          const dateLabel = item.tipo === 'fiera'
+            ? (item.giornoTesto || '')
+            : (item.giornoTesto || (item.giorno != null ? GIORNI[item.giorno] : ''));
+          addRow('📅', item.tipo === 'fiera' ? 'Date' : 'Giorno', dateLabel);
+          addRow('📍', 'Indirizzo', item.indirizzo);
+          addRow('🕘', 'Orario', item.orario);
+          addRow('🏷️', 'Posizione del banco', item.posizioneBanco);
+          addRow('ℹ️', 'Come individuarci', item.info);
+          if (details.children.length) wrap.append(details);
+
+          const actions = document.createElement('div');
+          actions.className = 'muraro-popup__actions';
+          const cta = document.createElement('a');
+          cta.className = 'muraro-popup__cta';
+          cta.href = urlIndicazioni(item);
+          cta.target = '_blank';
+          cta.rel = 'noopener noreferrer';
+          cta.textContent = 'Come raggiungerci →';
+          actions.append(cta);
+          wrap.append(actions);
+          return wrap;
+        };
+
+        const aggiornaEvidenziazione = () => {
+          vociVisibili.forEach(item => {
+            const marker = markerPerId.get(item.id);
+            if (!marker) return;
+            const attivo = item.id === idSelezionato;
+            const el = marker.getElement();
+            if (el) {
+              const pin = $('.muraro-pin', el);
+              if (pin) pin.classList.toggle('is-selected', attivo);
+            }
+            marker.setZIndexOffset(attivo ? 1000 : (statoVoce(item) === 'oggi' ? 500 : 0));
+          });
+        };
+
+        let pendingPopupTimer = null;
+        selezionaFieraSuMappa = id => {
+          const item = vociVisibili.find(v => v.id === id);
+          if (!item || !map) return;
+          const marker = markerPerId.get(id);
+          const target = coordsMappa.get(id);
+          if (!marker || !target) return;
+          if (pendingPopupTimer) {
+            clearTimeout(pendingPopupTimer);
+            pendingPopupTimer = null;
+          }
+          idSelezionato = id;
+          aggiornaEvidenziazione();
+          $('#mappa-mercati-wrap').scrollIntoView({ behavior: motionRidotto() ? 'auto' : 'smooth', block: 'center' });
+          const zoomTarget = Math.max(map.getZoom(), 13);
+          const offsetPoint = map.project(target, zoomTarget).subtract([0, 95]);
+          const centroConSpazio = map.unproject(offsetPoint, zoomTarget);
+          if (motionRidotto()) {
+            map.setView(centroConSpazio, zoomTarget, { animate: false });
+            marker.openPopup();
+          } else {
+            const apri = () => {
+              if (pendingPopupTimer) { clearTimeout(pendingPopupTimer); pendingPopupTimer = null; }
+              if (idSelezionato === id && markerPerId.get(id) === marker) marker.openPopup();
+            };
+            map.once('moveend', apri);
+            pendingPopupTimer = setTimeout(apri, 800);
+            map.flyTo(centroConSpazio, zoomTarget, { animate: true, duration: 0.65 });
+          }
+        };
+
+        const centraSuVeneto = () => {
+          if (!map) return;
+          const punti = vociVisibili.map(item => coordsMappa.get(item.id));
+          if (punti.length === 0) {
+            map.setView(CENTRO_VENETO, ZOOM_INIZIALE, { animate: false });
+          } else if (punti.length === 1) {
+            map.setView(punti[0], 13, { animate: false });
+          } else {
+            map.fitBounds(L.latLngBounds(punti), { padding: [46, 46], maxZoom: 12, animate: false });
+          }
+        };
+
+        if (typeof L !== 'undefined') {
+          map = L.map(mapEl, {
+            center: CENTRO_VENETO,
+            zoom: ZOOM_INIZIALE,
+            scrollWheelZoom: false,
+            zoomControl: true
+          });
+          const primaryTiles = L.tileLayer('https://tile.openstreetmap.de/{z}/{x}/{y}.png', {
+            maxZoom: 18,
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>'
+          });
+          let tileErrors = 0;
+          let switchedFallback = false;
+          primaryTiles.on('tileerror', () => {
+            tileErrors += 1;
+            if (!switchedFallback && tileErrors >= 4) {
+              switchedFallback = true;
+              map.removeLayer(primaryTiles);
+              L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+                maxZoom: 19,
+                attribution: 'Tiles &copy; Esri &mdash; Source: Esri, OpenStreetMap contributors'
+              }).addTo(map);
+            }
+          });
+          primaryTiles.addTo(map);
+          markerLayer = L.layerGroup().addTo(map);
+
+          vociVisibili.forEach(item => {
+            const marker = L.marker(coordsMappa.get(item.id), {
+              icon: creaPinIcon(item, statoVoce(item), false),
+              title: item.evento ? `${item.nome} — ${item.evento}` : item.nome,
+              alt: item.evento ? `${item.nome}, ${item.evento}` : item.nome,
+              riseOnHover: true
+            });
+            marker.bindPopup(() => creaPopupElemento(item), {
+              className: 'muraro-leaflet-popup',
+              maxWidth: 300,
+              autoPan: true,
+              autoPanPaddingTopLeft: [18, 22],
+              autoPanPaddingBottomRight: [18, 18]
+            });
+            marker.on('click', () => {
+              if (pendingPopupTimer) {
+                clearTimeout(pendingPopupTimer);
+                pendingPopupTimer = null;
+              }
+              idSelezionato = item.id;
+              aggiornaEvidenziazione();
+            });
+            marker.on('popupclose', () => {
+              if (idSelezionato === item.id) {
+                idSelezionato = null;
+                aggiornaEvidenziazione();
+              }
+            });
+            marker.addTo(markerLayer);
+            markerPerId.set(item.id, marker);
+          });
+
+          centraSuVeneto();
+          if ('ResizeObserver' in window) {
+            new ResizeObserver(() => map.invalidateSize()).observe(mapEl);
+          } else {
+            window.addEventListener('resize', () => map.invalidateSize());
+          }
+          window.addEventListener('load', () => map.invalidateSize(), { once: true });
+        } else {
+          const fallback = document.createElement('div');
+          fallback.className = 'map-fallback';
+          const box = document.createElement('div');
+          const strong = document.createElement('strong');
+          strong.textContent = 'Mappa interattiva momentaneamente non disponibile';
+          const p = document.createElement('p');
+          p.textContent = 'Verifica la connessione Internet per visualizzare la mappa dei mercati.';
+          box.append(strong, p);
+          fallback.append(box);
+          mapEl.append(fallback);
+        }
+      }
       attivaSegnaposto();
       aggiorna();
       $('#anno').textContent = new Date().getFullYear();
