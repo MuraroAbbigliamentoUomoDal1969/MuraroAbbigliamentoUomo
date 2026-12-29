@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&amp;family=Jost:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" crossorigin="">
   <style>
     :root {
       --ink: #16161a;
@@ -119,21 +119,22 @@
     .map-heading::after { display: block; width: 56px; height: 4px; margin-top: 10px; border-radius: 4px; background: var(--gold); content: ""; }
     .map-shell { position: relative; border: 1px solid var(--line); border-radius: 22px; background: var(--paper); box-shadow: var(--shadow); overflow: hidden; }
     .map-canvas { position: relative; z-index: 1; width: 100%; height: clamp(360px, 56vh, 520px); background: #ede8da; }
-    .map-canvas .leaflet-tile-pane { filter: saturate(.88) contrast(1.03); }
-    .map-canvas .leaflet-control-zoom { margin: 14px; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 6px 18px rgb(22 22 26 / 14%); overflow: hidden; }
-    .map-canvas .leaflet-control-zoom a { width: 38px; height: 38px; line-height: 36px; border-bottom-color: var(--line); background: var(--paper); color: var(--ink); font-weight: 600; transition: background .15s ease, color .15s ease; }
-    .map-canvas .leaflet-control-zoom a:hover { background: var(--ink); color: var(--gold); }
-    .map-canvas .leaflet-control-attribution { border-top-left-radius: 10px; background: rgb(255 255 255 / 88%); font-size: .7rem; color: var(--ink-soft); backdrop-filter: blur(4px); }
-    .map-canvas .leaflet-control-attribution a { color: var(--ink); }
+    .map-canvas .maplibregl-ctrl-group { margin: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); box-shadow: 0 6px 18px rgb(22 22 26 / 14%); overflow: hidden; }
+    .map-canvas .maplibregl-ctrl-group button { width: 38px; height: 38px; background: var(--paper); color: var(--ink); transition: background .15s ease, color .15s ease; }
+    .map-canvas .maplibregl-ctrl-group button + button { border-top: 1px solid var(--line); }
+    .map-canvas .maplibregl-ctrl-group button:hover { background: var(--ink); color: var(--gold); }
+    .map-canvas .maplibregl-ctrl-group button:hover .maplibregl-ctrl-icon { filter: invert(84%) sepia(59%) saturate(622%) hue-rotate(356deg) brightness(102%) contrast(98%); }
+    .map-canvas .maplibregl-ctrl-attrib { border-top-left-radius: 10px; background: rgb(255 255 255 / 88%); font-size: .7rem; color: var(--ink-soft); backdrop-filter: blur(4px); }
+    .map-canvas .maplibregl-ctrl-attrib a { color: var(--ink); }
     .map-fallback { display: grid; place-items: center; height: 100%; padding: 28px; text-align: center; color: var(--ink-soft); }
     .map-fallback strong { display: block; margin-bottom: 6px; color: var(--ink); font: 700 1.4rem/1.15 var(--serif); }
 
-    /* Segnaposto personalizzati Muraro */
-    .muraro-pin-icon { background: transparent; border: 0; }
+    /* Segnaposto personalizzati Muraro (wrapper esterno gestito da MapLibre) */
+    .muraro-pin-wrap { width: 40px; height: 48px; cursor: pointer; background: transparent; border: 0; padding: 0; }
     .muraro-pin { position: relative; width: 40px; height: 48px; transform-origin: 50% 94%; transition: transform .2s cubic-bezier(.22, 1, .36, 1), filter .2s ease; filter: drop-shadow(0 5px 8px rgb(22 22 26 / 28%)); }
     .muraro-pin svg { position: relative; z-index: 1; display: block; width: 40px; height: 48px; overflow: visible; }
     .muraro-pin__ring { position: absolute; z-index: 0; top: 2px; left: 50%; width: 34px; height: 34px; border: 2px solid var(--gold); border-radius: 50%; opacity: 0; pointer-events: none; transform: translateX(-50%) scale(.9); }
-    .muraro-pin:hover { transform: scale(1.1); }
+    .muraro-pin-wrap:hover .muraro-pin { transform: scale(1.1); }
     .muraro-pin.is-selected { transform: scale(1.22); filter: drop-shadow(0 8px 16px rgb(22 22 26 / 38%)); }
     .muraro-pin.is-selected .muraro-pin__ring { animation: muraro-pulse 1.8s ease-out infinite; }
     @keyframes muraro-pulse {
@@ -141,12 +142,14 @@
       75%, 100% { opacity: 0; transform: translateX(-50%) scale(1.75); }
     }
 
-    /* Scheda popup Leaflet */
-    .muraro-leaflet-popup .leaflet-popup-content-wrapper { padding: 0; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); color: var(--ink); box-shadow: 0 14px 36px rgb(22 22 26 / 20%); overflow: hidden; }
-    .muraro-leaflet-popup .leaflet-popup-content { margin: 0; width: 268px !important; max-width: calc(100vw - 68px); font: 400 .94rem/1.45 var(--sans); }
-    .muraro-leaflet-popup .leaflet-popup-tip { background: var(--paper); border: 1px solid var(--line); }
-    .muraro-leaflet-popup a.leaflet-popup-close-button { top: 8px; right: 8px; width: 30px; height: 30px; display: grid; place-items: center; padding: 0; border-radius: 50%; background: rgb(255 255 255 / 92%); color: var(--ink); font-size: 1.25rem; line-height: 1; transition: background .15s ease; }
-    .muraro-leaflet-popup a.leaflet-popup-close-button:hover { background: var(--gold); color: var(--ink); }
+    /* Scheda popup MapLibre */
+    .muraro-ml-popup { z-index: 20; }
+    .muraro-ml-popup .maplibregl-popup-content { padding: 0; width: 268px; max-width: calc(100vw - 68px); border: 1px solid var(--line); border-radius: 16px; background: var(--paper); color: var(--ink); box-shadow: 0 14px 36px rgb(22 22 26 / 20%); font: 400 .94rem/1.45 var(--sans); overflow: hidden; }
+    .muraro-ml-popup .maplibregl-popup-tip { border-top-color: var(--paper); }
+    .muraro-ml-popup.maplibregl-popup-anchor-top .maplibregl-popup-tip { border-bottom-color: var(--paper); }
+    .muraro-ml-popup.maplibregl-popup-anchor-bottom .maplibregl-popup-tip { border-top-color: var(--paper); }
+    .muraro-ml-popup .maplibregl-popup-close-button { top: 8px; right: 8px; width: 30px; height: 30px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: rgb(255 255 255 / 92%); color: var(--ink); font-size: 1.25rem; line-height: 1; cursor: pointer; transition: background .15s ease; }
+    .muraro-ml-popup .maplibregl-popup-close-button:hover { background: var(--gold); color: var(--ink); }
     .muraro-popup { padding: 14px 16px 15px; }
     .muraro-popup__head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-right: 26px; margin-bottom: 6px; }
     .muraro-popup__tag { display: inline-block; padding: 3px 9px; border-radius: 999px; background: var(--ink); color: var(--gold); font-size: .68rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
@@ -390,7 +393,7 @@
     <img alt="">
   </dialog>
 
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" crossorigin=""></script>
   <script>
     /* =====================================================================
        ARCHIVIO MERCATI E FIERE — UNICO PUNTO DA MODIFICARE
@@ -731,7 +734,7 @@
 
       const aggiorna = () => { const oggi = oggiISO(); aggiornaFiere(oggi); aggiornaMercati(oggi); disegnaBanner(oggi); inizializzaMappaMercati(oggi); aggiornaPulsantiFiere(oggi); };
 
-      /* ==================== MAPPA INTERATTIVA MERCATI E FIERE (LEAFLET + OSM) ==================== */
+      /* ==================== MAPPA INTERATTIVA MERCATI E FIERE (OPENFREEMAP + MAPLIBRE GL) ==================== */
       let mappaInizializzata = false;
       let selezionaFieraSuMappa = null;
 
@@ -774,8 +777,8 @@
         if (!mapEl) return;
         mappaInizializzata = true;
 
-        const CENTRO_VENETO = [45.46, 11.52];
-        const ZOOM_INIZIALE = 9;
+        const CENTRO_VENETO = [11.52, 45.46]; // [lng, lat] per MapLibre
+        const ZOOM_INIZIALE = 8.8;
         const motionRidotto = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         const haCoordinate = item => typeof item.lat === 'number' && Number.isFinite(item.lat) && typeof item.lng === 'number' && Number.isFinite(item.lng);
         const urlIndicazioni = item => `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${item.lat},${item.lng}`)}`;
@@ -814,50 +817,49 @@
           if (!gruppiCoord.has(chiave)) gruppiCoord.set(chiave, []);
           gruppiCoord.get(chiave).push(item);
         });
-        const coordsMappa = new Map();
+        const coordsMappa = new Map(); // [lng, lat]
         gruppiCoord.forEach(gruppo => {
           if (gruppo.length === 1) {
-            coordsMappa.set(gruppo[0].id, [gruppo[0].lat, gruppo[0].lng]);
+            coordsMappa.set(gruppo[0].id, [gruppo[0].lng, gruppo[0].lat]);
             return;
           }
           const passo = 0.0022;
           gruppo.forEach((item, idx) => {
             const angolo = (idx / gruppo.length) * Math.PI * 2 + Math.PI / 4;
-            coordsMappa.set(item.id, [item.lat + Math.sin(angolo) * passo * 0.65, item.lng + Math.cos(angolo) * passo]);
+            coordsMappa.set(item.id, [item.lng + Math.cos(angolo) * passo, item.lat + Math.sin(angolo) * passo * 0.65]);
           });
         });
 
         let idSelezionato = null;
         let map = null;
-        let markerLayer = null;
+        let popupAttivo = null;
         const markerPerId = new Map();
 
-        const creaPinIcon = (item, stato, selezionato) => {
+        const creaElementoPin = (item, stato) => {
           const isFiera = item.tipo === 'fiera';
           const fill = isFiera ? '#fdd54b' : '#16161a';
           const stroke = isFiera ? '#16161a' : '#fdd54b';
           const badgeBg = isFiera ? '#16161a' : '#ffffff';
           const badgeInk = isFiera ? '#fdd54b' : '#16161a';
-          const classi = ['muraro-pin', isFiera ? 'muraro-pin--fiera' : 'muraro-pin--mercato'];
-          if (selezionato) classi.push('is-selected');
           const todayDot = stato === 'oggi'
             ? '<circle cx="33" cy="7" r="6" fill="#18794e" stroke="#ffffff" stroke-width="2"><title>Oggi ci siamo</title></circle>'
             : '';
-          return L.divIcon({
-            className: 'muraro-pin-icon',
-            html: `<div class="${classi.join(' ')}">
-              <span class="muraro-pin__ring" aria-hidden="true"></span>
-              <svg width="40" height="48" viewBox="0 0 40 48" aria-hidden="true">
-                <path d="M20 2C10.1 2 2 10 2 19.9 2 32.1 17.7 44.5 19.2 45.7a1.3 1.3 0 0 0 1.6 0C22.3 44.5 38 32.1 38 19.9 38 10 29.9 2 20 2Z" fill="${fill}" stroke="${stroke}" stroke-width="2.4"/>
-                <circle cx="20" cy="19.5" r="10.5" fill="${badgeBg}"/>
-                <text x="20" y="24.2" text-anchor="middle" font-family="Cormorant Garamond, Georgia, Times New Roman, serif" font-size="14.5" font-weight="700" fill="${badgeInk}">M</text>
-                ${todayDot}
-              </svg>
-            </div>`,
-            iconSize: [40, 48],
-            iconAnchor: [20, 46],
-            popupAnchor: [0, -40]
-          });
+
+          const wrap = document.createElement('button');
+          wrap.type = 'button';
+          wrap.className = 'muraro-pin-wrap';
+          wrap.setAttribute('aria-label', item.evento ? `${item.nome} — ${item.evento}` : item.nome);
+          wrap.title = item.evento ? `${item.nome} — ${item.evento}` : item.nome;
+          wrap.innerHTML = `<div class="muraro-pin ${isFiera ? 'muraro-pin--fiera' : 'muraro-pin--mercato'}">
+            <span class="muraro-pin__ring" aria-hidden="true"></span>
+            <svg width="40" height="48" viewBox="0 0 40 48" aria-hidden="true">
+              <path d="M20 2C10.1 2 2 10 2 19.9 2 32.1 17.7 44.5 19.2 45.7a1.3 1.3 0 0 0 1.6 0C22.3 44.5 38 32.1 38 19.9 38 10 29.9 2 20 2Z" fill="${fill}" stroke="${stroke}" stroke-width="2.4"/>
+              <circle cx="20" cy="19.5" r="10.5" fill="${badgeBg}"/>
+              <text x="20" y="24.2" text-anchor="middle" font-family="Cormorant Garamond, Georgia, Times New Roman, serif" font-size="14.5" font-weight="700" fill="${badgeInk}">M</text>
+              ${todayDot}
+            </svg>
+          </div>`;
+          return wrap;
         };
 
         const creaPopupElemento = item => {
@@ -940,8 +942,34 @@
             if (el) {
               const pin = $('.muraro-pin', el);
               if (pin) pin.classList.toggle('is-selected', attivo);
+              el.style.zIndex = attivo ? '10' : (statoVoce(item) === 'oggi' ? '5' : '1');
             }
-            marker.setZIndexOffset(attivo ? 1000 : (statoVoce(item) === 'oggi' ? 500 : 0));
+          });
+        };
+
+        const apriPopup = item => {
+          if (!map) return;
+          if (popupAttivo) {
+            popupAttivo.remove();
+            popupAttivo = null;
+          }
+          const popup = new maplibregl.Popup({
+            offset: 44,
+            closeButton: true,
+            closeOnClick: true,
+            maxWidth: '300px',
+            className: 'muraro-ml-popup'
+          })
+            .setLngLat(coordsMappa.get(item.id))
+            .setDOMContent(creaPopupElemento(item))
+            .addTo(map);
+          popupAttivo = popup;
+          popup.on('close', () => {
+            if (popupAttivo === popup) popupAttivo = null;
+            if (idSelezionato === item.id) {
+              idSelezionato = null;
+              aggiornaEvidenziazione();
+            }
           });
         };
 
@@ -949,9 +977,8 @@
         selezionaFieraSuMappa = id => {
           const item = vociVisibili.find(v => v.id === id);
           if (!item || !map) return;
-          const marker = markerPerId.get(id);
           const target = coordsMappa.get(id);
-          if (!marker || !target) return;
+          if (!target) return;
           if (pendingPopupTimer) {
             clearTimeout(pendingPopupTimer);
             pendingPopupTimer = null;
@@ -960,19 +987,17 @@
           aggiornaEvidenziazione();
           $('#mappa-mercati-wrap').scrollIntoView({ behavior: motionRidotto() ? 'auto' : 'smooth', block: 'center' });
           const zoomTarget = Math.max(map.getZoom(), 13);
-          const offsetPoint = map.project(target, zoomTarget).subtract([0, 95]);
-          const centroConSpazio = map.unproject(offsetPoint, zoomTarget);
           if (motionRidotto()) {
-            map.setView(centroConSpazio, zoomTarget, { animate: false });
-            marker.openPopup();
+            map.jumpTo({ center: target, zoom: zoomTarget, offset: [0, 95] });
+            apriPopup(item);
           } else {
-            const apri = () => {
+            const mostra = () => {
               if (pendingPopupTimer) { clearTimeout(pendingPopupTimer); pendingPopupTimer = null; }
-              if (idSelezionato === id && markerPerId.get(id) === marker) marker.openPopup();
+              if (idSelezionato === id) apriPopup(item);
             };
-            map.once('moveend', apri);
-            pendingPopupTimer = setTimeout(apri, 800);
-            map.flyTo(centroConSpazio, zoomTarget, { animate: true, duration: 0.65 });
+            map.once('moveend', mostra);
+            pendingPopupTimer = setTimeout(mostra, 800);
+            map.flyTo({ center: target, zoom: zoomTarget, offset: [0, 95], duration: 650 });
           }
         };
 
@@ -980,80 +1005,55 @@
           if (!map) return;
           const punti = vociVisibili.map(item => coordsMappa.get(item.id));
           if (punti.length === 0) {
-            map.setView(CENTRO_VENETO, ZOOM_INIZIALE, { animate: false });
+            map.jumpTo({ center: CENTRO_VENETO, zoom: ZOOM_INIZIALE });
           } else if (punti.length === 1) {
-            map.setView(punti[0], 13, { animate: false });
+            map.jumpTo({ center: punti[0], zoom: 13 });
           } else {
-            map.fitBounds(L.latLngBounds(punti), { padding: [46, 46], maxZoom: 12, animate: false });
+            const bounds = new maplibregl.LngLatBounds(punti[0], punti[0]);
+            punti.slice(1).forEach(pt => bounds.extend(pt));
+            map.fitBounds(bounds, { padding: 56, maxZoom: 12, duration: 0 });
           }
         };
 
-        if (typeof L !== 'undefined') {
-          map = L.map(mapEl, {
+        if (typeof maplibregl !== 'undefined') {
+          map = new maplibregl.Map({
+            container: mapEl,
+            style: 'https://tiles.openfreemap.org/styles/liberty',
             center: CENTRO_VENETO,
             zoom: ZOOM_INIZIALE,
-            scrollWheelZoom: false,
-            zoomControl: true
+            scrollZoom: false,
+            dragRotate: false,
+            pitchWithRotate: false,
+            attributionControl: true
           });
-          const primaryTiles = L.tileLayer('https://tile.openstreetmap.de/{z}/{x}/{y}.png', {
-            maxZoom: 18,
-            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>'
-          });
-          let tileErrors = 0;
-          let switchedFallback = false;
-          primaryTiles.on('tileerror', () => {
-            tileErrors += 1;
-            if (!switchedFallback && tileErrors >= 4) {
-              switchedFallback = true;
-              map.removeLayer(primaryTiles);
-              L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
-                maxZoom: 19,
-                attribution: 'Tiles &copy; Esri &mdash; Source: Esri, OpenStreetMap contributors'
-              }).addTo(map);
-            }
-          });
-          primaryTiles.addTo(map);
-          markerLayer = L.layerGroup().addTo(map);
+          map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-left');
 
           vociVisibili.forEach(item => {
-            const marker = L.marker(coordsMappa.get(item.id), {
-              icon: creaPinIcon(item, statoVoce(item), false),
-              title: item.evento ? `${item.nome} — ${item.evento}` : item.nome,
-              alt: item.evento ? `${item.nome}, ${item.evento}` : item.nome,
-              riseOnHover: true
-            });
-            marker.bindPopup(() => creaPopupElemento(item), {
-              className: 'muraro-leaflet-popup',
-              maxWidth: 300,
-              autoPan: true,
-              autoPanPaddingTopLeft: [18, 22],
-              autoPanPaddingBottomRight: [18, 18]
-            });
-            marker.on('click', () => {
+            const el = creaElementoPin(item, statoVoce(item));
+            el.style.zIndex = statoVoce(item) === 'oggi' ? '5' : '1';
+            el.addEventListener('click', event => {
+              event.stopPropagation();
               if (pendingPopupTimer) {
                 clearTimeout(pendingPopupTimer);
                 pendingPopupTimer = null;
               }
               idSelezionato = item.id;
               aggiornaEvidenziazione();
+              apriPopup(item);
             });
-            marker.on('popupclose', () => {
-              if (idSelezionato === item.id) {
-                idSelezionato = null;
-                aggiornaEvidenziazione();
-              }
-            });
-            marker.addTo(markerLayer);
+            const marker = new maplibregl.Marker({ element: el, anchor: 'bottom' })
+              .setLngLat(coordsMappa.get(item.id))
+              .addTo(map);
             markerPerId.set(item.id, marker);
           });
 
           centraSuVeneto();
           if ('ResizeObserver' in window) {
-            new ResizeObserver(() => map.invalidateSize()).observe(mapEl);
+            new ResizeObserver(() => map.resize()).observe(mapEl);
           } else {
-            window.addEventListener('resize', () => map.invalidateSize());
+            window.addEventListener('resize', () => map.resize());
           }
-          window.addEventListener('load', () => map.invalidateSize(), { once: true });
+          window.addEventListener('load', () => map.resize(), { once: true });
         } else {
           const fallback = document.createElement('div');
           fallback.className = 'map-fallback';
